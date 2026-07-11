@@ -1,3 +1,8 @@
+import {
+  clearTerminal,
+  writelnToTerminal,
+  writeToTerminal,
+} from "../services/terminalService";
 import API from "../services/api";
 
 function Buttons({ code, language, setReview }) {
@@ -43,16 +48,34 @@ function Buttons({ code, language, setReview }) {
       alert("Optimization failed!");
     }
   };
-const handleRun = async () => {
+  const handleRun = async () => {
   try {
+    clearTerminal();
+
+    writelnToTerminal("=====================================");
+    writelnToTerminal("        CodeSense AI Terminal");
+    writelnToTerminal("=====================================");
+    writelnToTerminal("");
+    writelnToTerminal("▶ Running...");
+    writelnToTerminal("");
+
     const res = await API.post("/api/run", {
       code,
       language,
     });
 
-    setReview("🖥️ Program Output\n\n" + res.data.output);
+    writelnToTerminal("Program Output:");
+    writelnToTerminal("-------------------------------------");
+    writelnToTerminal(res.data.output);
+    writelnToTerminal("");
+    writeToTerminal("$ ");
   } catch (err) {
     console.error(err);
+
+    writelnToTerminal("");
+    writelnToTerminal("❌ Execution Failed");
+    writelnToTerminal(err.message);
+
     alert("Run failed!");
   }
 };

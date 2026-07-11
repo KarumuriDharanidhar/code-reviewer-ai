@@ -1,23 +1,35 @@
-import { useState } from "react";
-import {templates} from "./data/templates";
+import { useEffect, useState } from "react";
+import socket from "./socket";
+
+import { templates } from "./data/templates";
+
 import Navbar from "./components/Navbar";
 import LanguageSelector from "./components/LanguageSelector";
 import CodeEditor from "./components/Editor";
 import Buttons from "./components/Buttons";
 import Output from "./components/Output";
+import TerminalComponent from "./components/Terminal";
 
 function App() {
   const [language, setLanguage] = useState("cpp");
-  const [review, setReview]=useState("");
+  const [review, setReview] = useState("");
   const [code, setCode] = useState(templates.cpp);
+
+  useEffect(() => {
+    socket.on("connect", () => {
+      console.log("Connected:", socket.id);
+    });
+
+    return () => {
+      socket.off("connect");
+    };
+  }, []);
 
   return (
     <div className="min-h-screen bg-[#0f172a]">
-
       <Navbar />
 
       <div className="p-8">
-
         <h2 className="text-4xl font-bold text-white mb-6">
           AI Code Reviewer
         </h2>
@@ -25,9 +37,8 @@ function App() {
         <LanguageSelector
           language={language}
           setLanguage={setLanguage}
-           code={code}
+          code={code}
           setCode={setCode}
-
         />
 
         <CodeEditor
@@ -36,16 +47,18 @@ function App() {
           language={language}
         />
 
-        <Buttons 
-        code={code}
-        language={language}
-        setReview={setReview}
+        <Buttons
+          code={code}
+          language={language}
+          setReview={setReview}
         />
 
-        <Output review={review}/>
+        <Output review={review} />
 
+        <div className="mt-6">
+          <TerminalComponent />
+        </div>
       </div>
-
     </div>
   );
 }

@@ -5,15 +5,19 @@ const { runCode } = require("../services/runService");
 
 router.post("/", async (req, res) => {
   try {
-    const { code, language } = req.body;
+    const { code, language, stdin } = req.body;
+    console.log({
+      language,
+      stdin,
+      code,
+    });
 
-    const output = await runCode(code, language);
+    const output = await runCode(code, language, stdin);
 
     res.json({
       success: true,
       output,
     });
-
   } catch (error) {
     console.error(error);
 

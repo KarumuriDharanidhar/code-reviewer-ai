@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import socket from "./socket";
 
 import { templates } from "./data/templates";
@@ -14,6 +14,9 @@ function App() {
   const [language, setLanguage] = useState("cpp");
   const [review, setReview] = useState("");
   const [code, setCode] = useState(templates.cpp);
+
+  // Terminal reference
+  const terminalRef = useRef(null);
 
   useEffect(() => {
     socket.on("connect", () => {
@@ -51,12 +54,13 @@ function App() {
           code={code}
           language={language}
           setReview={setReview}
+          terminalRef={terminalRef}
         />
 
         <Output review={review} />
 
         <div className="mt-6">
-          <TerminalComponent />
+          <TerminalComponent ref={terminalRef} />
         </div>
       </div>
     </div>

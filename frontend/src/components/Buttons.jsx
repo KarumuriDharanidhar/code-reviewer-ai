@@ -1,12 +1,6 @@
-import {
-  clearTerminal,
-  writelnToTerminal,
-  writeToTerminal,
-} from "../services/terminalService";
 import API from "../services/api";
 
-function Buttons({ code, language, setReview }) {
-
+function Buttons({ code, language, setReview, terminalRef }) {
   const handleReview = async () => {
     try {
       const res = await API.post("/api/review", {
@@ -48,40 +42,48 @@ function Buttons({ code, language, setReview }) {
       alert("Optimization failed!");
     }
   };
+
   const handleRun = async () => {
-  try {
-    clearTerminal();
+    const terminal = terminalRef.current;
 
-    writelnToTerminal("=====================================");
-    writelnToTerminal("        CodeSense AI Terminal");
-    writelnToTerminal("=====================================");
-    writelnToTerminal("");
-    writelnToTerminal("▶ Running...");
-    writelnToTerminal("");
+    try {
+      terminal.clear();
 
-    const res = await API.post("/api/run", {
-      code,
-      language,
-    });
+      terminal.writeln("=====================================");
+      terminal.writeln("      CodeSense AI Terminal");
+      terminal.writeln("=====================================");
+      terminal.writeln("");
 
-    writelnToTerminal("Program Output:");
-    writelnToTerminal("-------------------------------------");
-    writelnToTerminal(res.data.output);
-    writelnToTerminal("");
-    writeToTerminal("$ ");
-  } catch (err) {
-    console.error(err);
+      const stdin = await terminal.requestInput("Enter program input: ");
+      console.log("STDIN:", JSON.stringify(stdin));
+      terminal.writeln("");
+      terminal.writeln("Running...");
+      terminal.writeln("");
 
-    writelnToTerminal("");
-    writelnToTerminal("❌ Execution Failed");
-    writelnToTerminal(err.message);
+      const res = await API.post("/api/run", {
+        code,
+        language,
+        stdin,
+      });
 
-    alert("Run failed!");
-  }
-};
+      terminal.writeln("Program Output");
+      terminal.writeln("-------------------------------------");
+      terminal.writeln(res.data.output);
+      terminal.writeln("");
+      terminal.write("$ ");
+    } catch (err) {
+      console.error(err);
+
+      terminal.writeln("");
+      terminal.writeln("Execution Failed");
+      terminal.writeln(err.response?.data?.message || err.message);
+      terminal.writeln("");
+      terminal.write("$ ");
+    }
+  };
+
   return (
     <div className="flex gap-4 mt-5 mb-5">
-
       <button
         onClick={handleReview}
         className="bg-cyan-500 hover:bg-cyan-600 text-white px-5 py-2 rounded-lg"
@@ -102,13 +104,13 @@ function Buttons({ code, language, setReview }) {
       >
         ⚡ Optimize Code
       </button>
-      <button
-  onClick={handleRun}
-  className="bg-purple-600 hover:bg-purple-700 text-white px-5 py-2 rounded-lg"
->
-  ▶️ Run Code
-</button>
 
+      <button
+        onClick={handleRun}
+        className="bg-purple-600 hover:bg-purple-700 text-white px-5 py-2 rounded-lg"
+      >
+        ▶️ Run Code
+      </button>
     </div>
   );
 }

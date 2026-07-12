@@ -1,18 +1,56 @@
-import { useEffect, useRef } from "react";
+import {
+  useEffect,
+  useRef,
+  forwardRef,
+  useImperativeHandle,
+} from "react";
 import { Terminal } from "xterm";
 import { FitAddon } from "xterm-addon-fit";
 import "xterm/css/xterm.css";
 
-import { setTerminal } from "../services/terminalService";
-
-export default function TerminalComponent() {
+const TerminalComponent = forwardRef((props, ref) => {
   const terminalRef = useRef(null);
+
+  const xterm = useRef(null);
+  const fitAddon = useRef(null);
+
+  const waitingForInput = useRef(false);
+  const currentInput = useRef("");
+  const resolver = useRef(null);
+
+  useImperativeHandle(ref, () => ({
+    clear() {
+      xterm.current.clear();
+    },
+
+    writeln(text) {
+      xterm.current.writeln(text);
+    },
+
+    write(text) {
+      xterm.current.write(text);
+    },
+
+    async requestInput(prompt = "Enter Input: ") {
+      waitingForInput.current = true;
+
+      currentInput.current = "";
+
+      xterm.current.writeln("");
+      xterm.current.write(prompt);
+
+      return new Promise((resolve) => {
+        resolver.current = resolve;
+      });
+    },
+  }));
 
   useEffect(() => {
     const terminal = new Terminal({
       cursorBlink: true,
       fontSize: 15,
       fontFamily: "Consolas, monospace",
+
       theme: {
         background: "#1e1e1e",
         foreground: "#ffffff",
@@ -20,50 +58,61 @@ export default function TerminalComponent() {
       },
     });
 
-    const fitAddon = new FitAddon();
+    const fit = new FitAddon();
 
-    terminal.loadAddon(fitAddon);
+    terminal.loadAddon(fit);
+
     terminal.open(terminalRef.current);
-    fitAddon.fit();
 
-    // Register terminal globally
-    setTerminal(terminal);
+    fit.fit();
+
+    xterm.current = terminal;
+    fitAddon.current = fit;
 
     terminal.writeln("=====================================");
-    terminal.writeln("        CodeSense AI Terminal");
+    terminal.writeln("      CodeSense AI Terminal");
     terminal.writeln("=====================================");
     terminal.writeln("");
     terminal.write("$ ");
 
-    let currentLine = "";
-
     terminal.onData((data) => {
+      if (!waitingForInput.current) return;
+
       switch (data) {
         case "\r":
           terminal.write("\r\n");
-          terminal.writeln("You typed: " + currentLine);
-          currentLine = "";
-          terminal.write("$ ");
+
+          waitingForInput.current = false;
+
+          if (resolver.current) {
+            resolver.current(currentInput.current);
+          }
+
           break;
 
         case "\u007F":
-          if (currentLine.length > 0) {
-            currentLine = currentLine.slice(0, -1);
+          if (currentInput.current.length > 0) {
+            currentInput.current =
+              currentInput.current.slice(0, -1);
+
             terminal.write("\b \b");
           }
           break;
 
         default:
-          currentLine += data;
+          currentInput.current += data;
+
           terminal.write(data);
       }
     });
 
-    const handleResize = () => fitAddon.fit();
-    window.addEventListener("resize", handleResize);
+    const resize = () => fit.fit();
+
+    window.addEventListener("resize", resize);
 
     return () => {
-      window.removeEventListener("resize", handleResize);
+      window.removeEventListener("resize", resize);
+
       terminal.dispose();
     };
   }, []);
@@ -74,10 +123,12 @@ export default function TerminalComponent() {
       style={{
         width: "100%",
         height: "320px",
+        border: "1px solid #333",
         borderRadius: "8px",
         overflow: "hidden",
-        border: "1px solid #333",
       }}
     />
   );
-}
+});
+
+export default TerminalComponent;
